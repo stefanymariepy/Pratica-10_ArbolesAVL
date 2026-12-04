@@ -1,0 +1,750 @@
+<title>Simulador AVL UNAP</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Concepto: mesa de laboratorio. Una pestaña por actividad; el árbol siempre visible y animado paso a paso. */
+:root{
+  --bg:#FBF8FC; --surface:#FFFFFF; --ink:#2A2230; --muted:#6E6478; --line:#E6DDEB;
+  --purple:#AB47BC; --purple-ink:#8E2DA1; --purple-soft:#F5E8F8;
+  --teal:#1E8F85; --teal-soft:#E0F2F1;
+  --amber:#B97800; --amber-soft:#FFF4D6;
+  --green:#2E7D32; --red:#C62828; --red-soft:#FDE8E8; --code-bg:#F1EFF3;
+  --font:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#17131B; --surface:#221C28; --ink:#F0E9F4; --muted:#AA9FB3; --line:#3A3144;
+  --purple:#C77BD6; --purple-ink:#DDA3E8; --purple-soft:#3A2641;
+  --teal:#4DB6AC; --teal-soft:#1E3533; --amber:#F2B134; --amber-soft:#3D3115;
+  --green:#7BC67F; --red:#EF7B78; --red-soft:#46222D; --code-bg:#2B2433; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17131B; --surface:#221C28; --ink:#F0E9F4; --muted:#AA9FB3; --line:#3A3144;
+  --purple:#C77BD6; --purple-ink:#DDA3E8; --purple-soft:#3A2641;
+  --teal:#4DB6AC; --teal-soft:#1E3533; --amber:#F2B134; --amber-soft:#3D3115;
+  --green:#7BC67F; --red:#EF7B78; --red-soft:#46222D; --code-bg:#2B2433; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;flex-direction:column;gap:4px;margin-bottom:16px}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+h1{font-size:clamp(22px,4vw,30px);line-height:1.15;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:70ch}
+nav{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin-bottom:18px}
+nav button{font:inherit;font-weight:600;border:0;background:none;color:var(--muted);padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;border-radius:6px 6px 0 0}
+nav button[aria-selected="true"]{color:var(--purple-ink);border-bottom-color:var(--purple)}
+nav button:hover{background:var(--purple-soft)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+section.tab[hidden]{display:none!important}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.panel h2{font-size:13px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.06em;color:var(--purple-ink)}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.treebox{overflow:auto;max-height:520px;background:var(--bg);border:1px dashed var(--line);border-radius:8px;min-height:200px;padding:8px}
+.treebox svg{display:block;margin:0 auto}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row+.row{margin-top:8px}
+label.f{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);font-weight:600}
+input[type=number],input[type=text],select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0}
+input[type=number]{width:120px}
+input[type=text]{width:150px}
+.btn{font:inherit;font-weight:600;font-size:14px;border:1px solid var(--purple);background:var(--purple);color:#fff;padding:7px 13px;border-radius:6px;cursor:pointer}
+:root[data-theme="dark"] .btn{color:#17131B}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#17131B}}
+.btn.alt{background:var(--surface);color:var(--purple-ink)}
+.btn.alt:hover{background:var(--purple-soft)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:default}
+.chip{font-family:var(--mono);font-size:12px;padding:3px 9px;border-radius:999px;background:var(--purple-soft);color:var(--purple-ink);border:1px solid var(--line)}
+.chip.ok{background:var(--teal-soft);color:var(--teal)}
+.chip.bad{background:var(--red-soft);color:var(--red)}
+.stats{display:flex;gap:6px;flex-wrap:wrap}
+.stepbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.stepmsg{margin-top:8px;padding:9px 11px;border-radius:8px;background:var(--teal-soft);border-left:4px solid var(--teal);min-height:44px;font-size:14px}
+.stepmsg.bad{background:var(--red-soft);border-left-color:var(--red)}
+.log{font-family:var(--mono);font-size:12px;max-height:240px;overflow:auto;background:var(--code-bg);border-radius:8px;padding:8px 10px;margin:0;list-style:none}
+.log li{padding:2px 0;border-bottom:1px dotted var(--line)}
+.log li:last-child{border-bottom:0}
+.hint{color:var(--muted);font-size:13px;margin:0 0 8px}
+.q{background:var(--amber-soft);border-radius:8px;padding:9px 11px;font-size:14px}
+.q b{color:var(--amber)}
+table.t{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+table.t th,table.t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+table.t th{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.scroll{overflow-x:auto}
+pre.code{background:var(--code-bg);border-radius:8px;padding:12px;overflow:auto;max-height:560px;font-family:var(--mono);font-size:12.5px;line-height:1.5;margin:0;tab-size:4}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.two h3{margin:0 0 6px;font-size:13px;font-family:var(--mono);color:var(--muted)}
+svg text{font-family:var(--mono)}
+.n-circ{fill:var(--purple-soft);stroke:var(--purple);stroke-width:2}
+.n-circ.hl{fill:var(--teal-soft);stroke:var(--teal)}
+.n-circ.new{fill:var(--amber-soft);stroke:var(--amber)}
+.n-circ.bad{fill:var(--red-soft);stroke:var(--red)}
+.n-key{fill:var(--ink);font-size:12px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.n-fb{fill:var(--muted);font-size:10px;text-anchor:middle}
+.n-fb.bad{fill:var(--red);font-weight:600}
+.edge{stroke:var(--muted);stroke-width:1.5;opacity:.7}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:2px solid}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="kicker">SIS210 · Algoritmos y Estructuras de Datos · Semana 10</span>
+  <h1>Simulador de árboles AVL</h1>
+  <p>Una simulación por actividad de la práctica. Cada inserción o eliminación se reproduce paso a paso: primero el árbol desbalanceado y después cada rotación.</p>
+</header>
+
+<nav role="tablist" id="tabs">
+  <button role="tab" data-t="a1" aria-selected="true">Actividad 1 · Inserción</button>
+  <button role="tab" data-t="a2a" aria-selected="false">Actividad 2A · Eliminación</button>
+  <button role="tab" data-t="a2b" aria-selected="false">Actividad 2B · BST vs AVL</button>
+  <button role="tab" data-t="a3" aria-selected="false">Actividad 3 · SIGA-UNAP</button>
+  <button role="tab" data-t="cod" aria-selected="false">Código C++</button>
+</nav>
+
+<!-- ============ ACTIVIDAD 1 ============ -->
+<section class="tab" id="a1">
+<div class="grid">
+  <div class="panel">
+    <h2>Árbol AVL</h2>
+    <div class="treebox" id="a1-tree"></div>
+    <div class="legend"><span><i style="border-color:var(--purple)"></i>nodo</span><span><i style="border-color:var(--amber)"></i>nodo nuevo</span><span><i style="border-color:var(--teal)"></i>rotación</span><span><i style="border-color:var(--red)"></i>desbalanceado (|fb| = 2)</span></div>
+    <div class="stepbar">
+      <button class="btn alt sm" id="a1-prev">◀ Anterior</button>
+      <button class="btn alt sm" id="a1-next">Siguiente ▶</button>
+      <button class="btn alt sm" id="a1-end">Ir al final</button>
+      <span class="chip" id="a1-pos">paso 0/0</span>
+    </div>
+    <div class="stepmsg" id="a1-msg">Inserta una clave o elige un caso de prueba.</div>
+  </div>
+  <div class="stack">
+    <div class="panel">
+      <h2>Insertar</h2>
+      <div class="row">
+        <label class="f">Clave<input type="number" id="a1-key" value="40"></label>
+        <button class="btn" id="a1-ins" style="align-self:flex-end">Insertar</button>
+        <button class="btn alt" id="a1-reset" style="align-self:flex-end">Vaciar</button>
+      </div>
+      <p class="hint" style="margin-top:12px">Casos de prueba (la última inserción se anima):</p>
+      <div class="row" id="a1-presets"></div>
+    </div>
+    <div class="panel"><h2>Estado</h2><div class="stats" id="a1-stats"></div></div>
+    <div class="panel"><h2>Registro</h2><ul class="log" id="a1-log"></ul></div>
+    <div class="q"><b>P1-C.</b> Un AVL con 15 nodos tiene altura máxima 5, pero al insertar 1..15 en orden queda perfecto con altura 4. Pruébalo con el botón «1 a 15».</div>
+  </div>
+</div>
+</section>
+
+<!-- ============ ACTIVIDAD 2A ============ -->
+<section class="tab" id="a2a" hidden>
+<div class="grid">
+  <div class="panel">
+    <h2>Árbol AVL</h2>
+    <div class="treebox" id="a2a-tree"></div>
+    <div class="legend"><span><i style="border-color:var(--purple)"></i>nodo</span><span><i style="border-color:var(--teal)"></i>rotación / sucesor</span><span><i style="border-color:var(--red)"></i>desbalanceado (|fb| = 2)</span></div>
+    <div class="stepbar">
+      <button class="btn alt sm" id="a2a-prev">◀ Anterior</button>
+      <button class="btn alt sm" id="a2a-next">Siguiente ▶</button>
+      <button class="btn alt sm" id="a2a-end">Ir al final</button>
+      <span class="chip" id="a2a-pos">paso 0/0</span>
+    </div>
+    <div class="stepmsg" id="a2a-msg">Carga una prueba y elimina la clave sugerida.</div>
+  </div>
+  <div class="stack">
+    <div class="panel">
+      <h2>Eliminar</h2>
+      <div class="row">
+        <label class="f">Clave<input type="number" id="a2a-key" value="5"></label>
+        <button class="btn" id="a2a-del" style="align-self:flex-end">Eliminar</button>
+      </div>
+      <div class="row">
+        <label class="f">Insertar clave<input type="number" id="a2a-ikey" value="12"></label>
+        <button class="btn alt" id="a2a-ins" style="align-self:flex-end">Insertar</button>
+      </div>
+      <p class="hint" style="margin-top:12px">Pruebas (cargan el árbol y sugieren qué eliminar):</p>
+      <div class="row" id="a2a-presets"></div>
+      <p class="hint" id="a2a-phint" style="margin-top:8px"></p>
+    </div>
+    <div class="panel"><h2>Estado</h2><div class="stats" id="a2a-stats"></div></div>
+    <div class="panel"><h2>Registro</h2><ul class="log" id="a2a-log"></ul></div>
+    <div class="q"><b>Casos del BST.</b> Hoja: se anula el puntero. Un hijo: el hijo ocupa su lugar. Dos hijos: se copia el sucesor inorden (mínimo del subárbol derecho) y se elimina ese sucesor. Después se rebalancea en cada nivel del camino.</div>
+  </div>
+</div>
+</section>
+
+<!-- ============ ACTIVIDAD 2B ============ -->
+<section class="tab" id="a2b" hidden>
+<div class="stack">
+  <div class="panel">
+    <h2>Alturas medidas en tu navegador</h2>
+    <p class="hint">Se insertan n claves ordenadas y n claves aleatorias en un BST simple y en un AVL. Altura: un nodo vale 1, un árbol vacío vale 0. Teórico = ⌊1.44·log₂(n+1)⌋.</p>
+    <div class="row"><button class="btn" id="b-run">Repetir medición</button><span class="chip" id="b-time"></span></div>
+    <div class="scroll" style="margin-top:10px"><table class="t" id="b-table"></table></div>
+  </div>
+  <div class="panel">
+    <h2>Gráfico (escala logarítmica)</h2>
+    <div class="scroll"><div id="b-chart"></div></div>
+  </div>
+  <div class="panel">
+    <h2>Mira la diferencia con pocos nodos</h2>
+    <div class="row">
+      <label class="f">Claves ordenadas 1..n<input type="number" id="b-n" min="3" max="31" value="15"></label>
+    </div>
+    <div class="two" style="margin-top:10px">
+      <div><h3 id="b-h1"></h3><div class="treebox" id="b-bst"></div></div>
+      <div><h3 id="b-h2"></h3><div class="treebox" id="b-avl"></div></div>
+    </div>
+  </div>
+  <div class="q"><b>P2B.</b> El BST ordenado mide n (lista enlazada, O(n)). El AVL nunca supera el límite teórico y mide casi lo mismo con claves ordenadas o aleatorias.</div>
+</div>
+</section>
+
+<!-- ============ ACTIVIDAD 3 ============ -->
+<section class="tab" id="a3" hidden>
+<div class="grid">
+  <div class="panel">
+    <h2>Árbol de matrícula (clave = código)</h2>
+    <div class="treebox" id="a3-tree"></div>
+    <div class="legend"><span>Cada nodo muestra los últimos 3 dígitos del código</span></div>
+    <div class="stepbar">
+      <button class="btn alt sm" id="a3-prev">◀ Anterior</button>
+      <button class="btn alt sm" id="a3-next">Siguiente ▶</button>
+      <button class="btn alt sm" id="a3-end">Ir al final</button>
+      <span class="chip" id="a3-pos">paso 0/0</span>
+    </div>
+    <div class="stepmsg" id="a3-msg">Matricula a un estudiante o busca por código.</div>
+  </div>
+  <div class="stack">
+    <div class="panel">
+      <h2>1 · Matricular</h2>
+      <div class="row">
+        <label class="f">Código<input type="text" id="a3-cod" value="2026100011"></label>
+        <label class="f">Nombre<input type="text" id="a3-nom" value="Roberto Mamani"></label>
+      </div>
+      <div class="row">
+        <label class="f">Escuela<select id="a3-esc"><option>Sistemas</option><option>IA&amp;CD</option></select></label>
+        <label class="f">Promedio<input type="number" id="a3-pro" value="16.2" step="0.1" min="0" max="20"></label>
+        <button class="btn" id="a3-mat" style="align-self:flex-end">Matricular</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>2 · Buscar · 3 · Listar · 4 · Estadísticas</h2>
+      <div class="row">
+        <label class="f">Código<input type="text" id="a3-bus" value="2026100005"></label>
+        <button class="btn alt" id="a3-find" style="align-self:flex-end">Buscar</button>
+      </div>
+      <div class="row"><button class="btn alt" id="a3-list">Listar ordenado</button><button class="btn alt" id="a3-stat">Estadísticas</button><button class="btn alt" id="a3-reset">Reiniciar muestra</button></div>
+    </div>
+    <div class="panel"><h2>Salida del menú</h2><ul class="log" id="a3-log" style="max-height:300px"></ul></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ CÓDIGO ============ -->
+<section class="tab" id="cod" hidden>
+<div class="panel">
+  <h2>avl.h · AVL en C++17 comentado</h2>
+  <p class="hint">Copia el archivo completo y guárdalo como <b>avl.h</b>. Compila con <code>g++ -std=c++17 -Wall -Wextra -o avl_main avl_main.cpp</code>. Las funciones son las mismas que simula esta página.</p>
+  <div class="row" style="margin-bottom:10px"><button class="btn" id="copy">Copiar código</button><span class="chip" id="copy-s" hidden>Copiado</span></div>
+  <pre class="code" id="code-pre"></pre>
+</div>
+</section>
+</div>
+
+<script type="text/plain" id="src-avlh">// ============================================================
+// SIS210 - Semana 10: Arboles AVL
+// avl.h  (C++17)  -  Actividad 1 y Actividad 2A
+// ============================================================
+#pragma once
+
+#include <memory>
+#include <algorithm>
+#include <string>
+#include <utility>
+
+// Nodo del arbol: guarda la clave, el valor, sus dos hijos y su altura.
+// Una hoja tiene altura 1 y un puntero nulo tiene altura 0.
+template<typename K, typename V = K>
+struct NodoBST {
+    K clave; V valor;
+    std::unique_ptr<NodoBST> izq, der;
+    int altura;
+    explicit NodoBST(K k, V v = V{})
+        : clave(std::move(k)), valor(std::move(v)),
+          izq(nullptr), der(nullptr), altura(1) {}
+};
+
+// Altura de un subarbol (0 si esta vacio)
+template<typename K, typename V>
+int altura(const std::unique_ptr<NodoBST<K,V>>& n)
+{ return n ? n->altura : 0; }
+
+// Factor de balance = altura(derecho) - altura(izquierdo)
+// En un AVL siempre debe valer -1, 0 o 1
+template<typename K, typename V>
+int factor_balance(const std::unique_ptr<NodoBST<K,V>>& n)
+{ return n ? altura(n->der) - altura(n->izq) : 0; }
+
+// Recalcula la altura de un nodo a partir de la de sus hijos
+template<typename K, typename V>
+void actualizar_altura(std::unique_ptr<NodoBST<K,V>>& n)
+{ if (n) n->altura = 1 + std::max(altura(n->izq), altura(n->der)); }
+
+// TODO 1: rotar_derecha(z)
+// Pre:  z y su hijo izquierdo existen.
+// Post: el hijo izquierdo y pasa a ser la raiz del subarbol; z queda como su hijo derecho.
+//       Se conserva el orden BST y se actualizan las alturas. Costo: O(1)
+/*
+         z              y
+        / \            / \
+       y   C   -->    A   z
+      / \                / \
+     A   B              B   C
+*/
+template<typename K, typename V>
+void rotar_derecha(std::unique_ptr<NodoBST<K,V>>& z) {
+    std::unique_ptr<NodoBST<K,V>> y = std::move(z->izq);  // y = z->izq
+    z->izq = std::move(y->der);                           // B pasa a ser hijo izquierdo de z
+    actualizar_altura(z);                                 // z ya es hijo: actualizar antes de subirlo
+    y->der = std::move(z);                                // z baja a la derecha de y
+    actualizar_altura(y);
+    z = std::move(y);                                     // y ocupa el lugar de z
+}
+
+// TODO 2: rotar_izquierda(z)  (simetrica a la anterior)
+/*
+       z                  y
+      / \                / \
+     A   y      -->     z   C
+        / \            / \
+       B   C          A   B
+*/
+template<typename K, typename V>
+void rotar_izquierda(std::unique_ptr<NodoBST<K,V>>& z) {
+    std::unique_ptr<NodoBST<K,V>> y = std::move(z->der);  // y = z->der
+    z->der = std::move(y->izq);                           // B pasa a ser hijo derecho de z
+    actualizar_altura(z);
+    y->izq = std::move(z);                                // z baja a la izquierda de y
+    actualizar_altura(y);
+    z = std::move(y);
+}
+
+// TODO 3: balancear(n)
+// Pre:  los subarboles de n ya son AVL; n puede tener factor de balance -2 o +2.
+// Post: n queda como AVL con altura actualizada. Costo: O(1)
+template<typename K, typename V>
+void balancear(std::unique_ptr<NodoBST<K,V>>& n) {
+    actualizar_altura(n);
+    int fb = factor_balance(n);
+
+    if (fb < -1) {                                  // pesa mas a la izquierda
+        if (factor_balance(n->izq) > 0)             // caso LR: primero rotar el hijo
+            rotar_izquierda(n->izq);
+        rotar_derecha(n);                           // caso LL (o LR ya preparado)
+    } else if (fb > 1) {                            // pesa mas a la derecha
+        if (factor_balance(n->der) < 0)             // caso RL: primero rotar el hijo
+            rotar_derecha(n->der);
+        rotar_izquierda(n);                         // caso RR (o RL ya preparado)
+    }
+}
+
+// TODO 4: insertar_avl(raiz, clave, valor)
+// Igual que insertar en un BST, pero al volver de cada llamada se llama a balancear.
+// Pre: raiz es un AVL valido (o nulo). Post: clave insertada y arbol AVL. Costo: O(log n)
+template<typename K, typename V>
+void insertar_avl(std::unique_ptr<NodoBST<K,V>>& raiz,
+                  K clave, V valor = V{}) {
+    if (!raiz) {                                    // lugar vacio: crear el nodo
+        raiz = std::make_unique<NodoBST<K,V>>(std::move(clave), std::move(valor));
+        return;
+    }
+    if (clave < raiz->clave)
+        insertar_avl(raiz->izq, std::move(clave), std::move(valor));
+    else if (clave > raiz->clave)
+        insertar_avl(raiz->der, std::move(clave), std::move(valor));
+    else {                                          // clave repetida: solo se actualiza el valor
+        raiz->valor = std::move(valor);
+        return;
+    }
+    balancear(raiz);                                // reequilibrar al regresar
+}
+
+// YA IMPLEMENTADA - no modificar
+template<typename K, typename V>
+NodoBST<K,V>* buscar(const std::unique_ptr<NodoBST<K,V>>& raiz,
+                     const K& clave) {
+    if (!raiz) return nullptr;
+    if (clave == raiz->clave) return raiz.get();
+    if (clave < raiz->clave) return buscar(raiz->izq, clave);
+    return buscar(raiz->der, clave);
+}
+
+// ------------------------------------------------------------
+// ACTIVIDAD 2A: eliminacion AVL
+// ------------------------------------------------------------
+
+// Nodo con la clave mas pequena de un subarbol (el sucesor inorden)
+template<typename K, typename V>
+NodoBST<K,V>* minimo(const std::unique_ptr<NodoBST<K,V>>& n) {
+    return n->izq ? minimo(n->izq) : n.get();
+}
+
+// eliminar_avl(raiz, clave)
+// Pre: raiz es un AVL valido. Post: la clave ya no esta y el arbol sigue siendo AVL.
+// Costo: O(log n)
+template<typename K, typename V>
+void eliminar_avl(std::unique_ptr<NodoBST<K,V>>& raiz,
+                  const K& clave) {
+    if (!raiz) return;
+    if (clave < raiz->clave)
+        eliminar_avl(raiz->izq, clave);
+    else if (clave > raiz->clave)
+        eliminar_avl(raiz->der, clave);
+    else {
+        if (!raiz->izq && !raiz->der) {             // Caso 1: sin hijos
+            raiz = nullptr;
+        } else if (!raiz->izq) {                    // Caso 2: solo hijo derecho
+            raiz = std::move(raiz->der);
+        } else if (!raiz->der) {                    // Caso 2: solo hijo izquierdo
+            raiz = std::move(raiz->izq);
+        } else {                                    // Caso 3: dos hijos
+            NodoBST<K,V>* suc = minimo(raiz->der);  //   sucesor inorden
+            raiz->clave = suc->clave;               //   copiar clave y valor
+            raiz->valor = suc->valor;
+            K clave_suc = raiz->clave;              //   (copia: el nodo sucesor se va a borrar)
+            eliminar_avl(raiz->der, clave_suc);     //   eliminar el sucesor
+        }
+    }
+    if (raiz) balancear(raiz);                      // reequilibrar
+}
+</script>
+<script>
+/* =====================================================================
+   SIMULADOR AVL — código comentado
+   Este JavaScript reproduce la misma lógica que avl.h (C++):
+   altura, factor de balance, rotaciones, balancear, insertar y eliminar.
+   ===================================================================== */
+const $=(s,r=document)=>r.querySelector(s);
+
+/* ---------- 1. NODO Y ALTURA ----------
+   Un nodo guarda: k (clave), v (valor), l (hijo izq.), r (hijo der.), h (altura).
+   Convención de la práctica: hoja = 1, árbol vacío (null) = 0. */
+function mk(k,v){return {k,v,l:null,r:null,h:1};}
+function H(n){return n?n.h:0;}                       // altura de un subárbol
+function upd(n){n.h=1+Math.max(H(n.l),H(n.r));}      // h = 1 + max(h_izq, h_der)
+function fb(n){return n?H(n.r)-H(n.l):0;}            // factor de balance = h_der - h_izq
+function clone(n){return n?{k:n.k,v:n.v,l:clone(n.l),r:clone(n.r),h:n.h}:null;} // copia para guardar cada paso
+function fixAll(n){if(!n)return;fixAll(n.l);fixAll(n.r);upd(n);}               // recalcula todas las alturas
+
+/* ---------- 2. ROTACIONES (O(1), conservan el orden del BST) ----------
+        z                y
+       / \              / \
+      y   T4    ==>    x   z        rotación derecha sobre z
+     / \                  / \
+    x   T3               T3  T4
+   Primero se actualiza la altura del nodo que baja (z) y luego la del que sube (y). */
+function rotR(z){const y=z.l; z.l=y.r; upd(z); y.r=z; upd(y); return y;}
+function rotL(z){const y=z.r; z.r=y.l; upd(z); y.l=z; upd(y); return y;}  // simétrica
+
+/* ---------- 3. INSERCIÓN COMO BST (sin balancear todavía) ---------- */
+function bstIns(n,k,v,info){
+  if(!n){info.nuevo=k;return mk(k,v);}               // caso base: se crea el nodo
+  if(k<n.k) n.l=bstIns(n.l,k,v,info);                // menor: va a la izquierda
+  else if(k>n.k) n.r=bstIns(n.r,k,v,info);           // mayor: va a la derecha
+  else {n.v=v;info.dup=true;}                        // igual: solo se actualiza el valor
+  return n;
+}
+
+/* ---------- 4. ELIMINACIÓN COMO BST (tres casos) ---------- */
+function bstDel(n,k,info){
+  if(!n){info.nf=true;return null;}                  // clave inexistente
+  if(k<n.k){n.l=bstDel(n.l,k,info);return n;}
+  if(k>n.k){n.r=bstDel(n.r,k,info);return n;}
+  // nodo encontrado
+  if(!n.l&&!n.r){info.caso='hoja';return null;}                      // caso 1: hoja
+  if(!n.l){info.caso='un hijo (derecho)';return n.r;}                // caso 2: un hijo
+  if(!n.r){info.caso='un hijo (izquierdo)';return n.l;}
+  let s=n.r; while(s.l) s=s.l;                       // caso 3: sucesor = mínimo del subárbol derecho
+  info.caso='dos hijos'; info.suc=s.k; info.hl=[s.k];
+  const sk=s.k, sv=s.v;
+  n.k=sk; n.v=sv;                                    // se copian clave y valor del sucesor
+  n.r=bstDel(n.r,sk,{});                             // y se elimina el sucesor original
+  return n;
+}
+
+/* ---------- 5. BALANCEO: UNA ROTACIÓN POR PASADA ----------
+   Recorre en postorden (de abajo hacia arriba) y corrige el primer nodo con |fb| = 2.
+   Casos:  fb=-2 e hijo izq. fb<=0 → LL (rotación derecha)
+           fb=-2 e hijo izq. fb>0  → LR (izq. en el hijo, luego der. en el nodo)
+           fb=+2 e hijo der. fb>=0 → RR (rotación izquierda)
+           fb=+2 e hijo der. fb<0  → RL (der. en el hijo, luego izq. en el nodo) */
+function paso(n,st){
+  if(!n||st.done) return n;
+  n.l=paso(n.l,st); if(st.done) return n;
+  n.r=paso(n.r,st); if(st.done) return n;
+  upd(n);
+  const f=fb(n);
+  if(f<-1){
+    if(fb(n.l)>0){                                    // LR, paso 1: rotar el hijo a la izquierda
+      st.done=true; st.pend=n.k; st.hl=[n.l.k,n.l.r.k]; st.bad=[n.k];
+      st.msg=`Nodo ${n.k}: fb = −2 y su hijo izquierdo ${n.l.k} tiene fb > 0 → caso LR. Paso 1/2: rotación izquierda sobre ${n.l.k}.`;
+      n.l=rotL(n.l); return n;
+    }
+    st.done=true; st.hl=[n.l.k,n.k];
+    st.msg = (st.pend===n.k)
+      ? `Paso 2/2 del caso LR: rotación derecha sobre ${n.k}.`
+      : `Nodo ${n.k}: fb = −2 y su hijo izquierdo ${n.l.k} tiene fb ≤ 0 → caso LL. Rotación derecha sobre ${n.k}.`;
+    st.pend=null; return rotR(n);
+  }
+  if(f>1){
+    if(fb(n.r)<0){                                    // RL, paso 1: rotar el hijo a la derecha
+      st.done=true; st.pend=n.k; st.hl=[n.r.k,n.r.l.k]; st.bad=[n.k];
+      st.msg=`Nodo ${n.k}: fb = +2 y su hijo derecho ${n.r.k} tiene fb < 0 → caso RL. Paso 1/2: rotación derecha sobre ${n.r.k}.`;
+      n.r=rotR(n.r); return n;
+    }
+    st.done=true; st.hl=[n.r.k,n.k];
+    st.msg = (st.pend===n.k)
+      ? `Paso 2/2 del caso RL: rotación izquierda sobre ${n.k}.`
+      : `Nodo ${n.k}: fb = +2 y su hijo derecho ${n.r.k} tiene fb ≥ 0 → caso RR. Rotación izquierda sobre ${n.k}.`;
+    st.pend=null; return rotL(n);
+  }
+  return n;
+}
+/* Repite pasadas hasta que no quede ningún nodo con |fb| = 2. Cada rotación es un paso de la animación. */
+function balancear(root,steps){
+  let pend=null, rot=0;
+  for(let g=0;g<300;g++){
+    const st={done:false,pend};
+    root=paso(root,st);
+    if(!st.done) break;
+    fixAll(root); rot++;
+    steps.push({tree:clone(root),msg:st.msg,hl:st.hl||[],nw:null});
+    pend=st.pend;
+  }
+  return {root,rot};
+}
+
+/* ---------- 6. RECORRIDOS Y UTILIDADES ---------- */
+function inorden(n,f){if(!n)return;inorden(n.l,f);f(n);inorden(n.r,f);}
+function count(n){return n?1+count(n.l)+count(n.r):0;}
+function esAVL(n){return !n||(Math.abs(fb(n))<=1&&esAVL(n.l)&&esAVL(n.r));}
+function hasBad(n){return n&&(Math.abs(fb(n))>1||hasBad(n.l)||hasBad(n.r));}
+const hTeo=n=>Math.floor(1.44*Math.log2(n+1));       // altura teórica máxima usada en la práctica
+
+/* ---------- 7. DIBUJO DEL ÁRBOL EN SVG ----------
+   x = posición inorden, y = profundidad. Colores según el estado del nodo. */
+function draw(root,opt={}){
+  const hl=new Set(opt.hl||[]), nw=opt.nw, lab=opt.label||(n=>n.k), showFb=opt.fb!==false;
+  if(!root) return '<svg width="300" height="80"><text x="150" y="44" text-anchor="middle" class="n-fb" font-size="13">árbol vacío</text></svg>';
+  const pos=new Map(); let i=0, maxd=0;
+  (function go(n,d){if(!n)return;go(n.l,d+1);pos.set(n,{x:40+i*(opt.dx||42),y:34+d*64});i++;maxd=Math.max(maxd,d);go(n.r,d+1);})(root,0);
+  const W=40+i*(opt.dx||42)+10, Hh=34+maxd*64+44;
+  let e='',nd='';
+  pos.forEach((p,n)=>{
+    if(n.l){const q=pos.get(n.l);e+=`<line class="edge" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`;}
+    if(n.r){const q=pos.get(n.r);e+=`<line class="edge" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`;}
+  });
+  pos.forEach((p,n)=>{
+    const f=fb(n), bad=Math.abs(f)>1;
+    const c='n-circ'+(bad?' bad':hl.has(n.k)?' hl':n.k===nw?' new':'');
+    nd+=`<circle class="${c}" cx="${p.x}" cy="${p.y}" r="18"/><text class="n-key" x="${p.x}" y="${p.y}">${lab(n)}</text>`;
+    if(showFb) nd+=`<text class="n-fb${bad?' bad':''}" x="${p.x}" y="${p.y+32}">${f>0?'+'+f:f}</text>`;
+  });
+  return `<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Árbol AVL">${e}${nd}</svg>`;
+}
+
+/* ---------- 8. SIMULADOR REUTILIZABLE (una instancia por actividad) ----------
+   Guarda la lista de pasos de la última operación y los reproduce. */
+function Sim(p,opt={}){
+  const S={root:null,steps:[],idx:0,timer:null,opt};
+  const el=id=>$('#'+p+'-'+id);
+  S.log=t=>{const li=document.createElement('li');li.textContent=t;const u=el('log');if(u){u.prepend(li);while(u.children.length>40)u.lastChild.remove();}};
+  S.show=i=>{
+    S.idx=Math.max(0,Math.min(i,S.steps.length-1));
+    const s=S.steps[S.idx]; if(!s) return;
+    el('tree').innerHTML=draw(s.tree,{hl:s.hl,nw:s.nw,label:opt.label});
+    const m=el('msg'); m.textContent=s.msg; m.classList.toggle('bad',hasBad(s.tree));
+    el('pos').textContent=`paso ${S.idx+1}/${S.steps.length}`;
+    el('prev').disabled=S.idx===0; el('next').disabled=S.idx===S.steps.length-1;
+    S.stats(s.tree);
+  };
+  S.stats=t=>{
+    const st=el('stats'); if(!st) return;
+    const n=count(t), h=H(t), ok=esAVL(t);
+    st.innerHTML=`<span class="chip">n = ${n}</span><span class="chip">altura = ${h}</span><span class="chip">teórica = ${n?hTeo(n):0}</span><span class="chip">fb raíz = ${fb(t)}</span><span class="chip ${ok?'ok':'bad'}">${ok?'AVL válido':'desbalanceado'}</span>`;
+  };
+  S.play=()=>{clearInterval(S.timer);
+    if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){S.show(S.steps.length-1);return;}
+    S.show(0);
+    S.timer=setInterval(()=>{if(S.idx>=S.steps.length-1){clearInterval(S.timer);return;}S.show(S.idx+1);},1100);};
+  /* Inserta una clave: BST + balanceo. quiet=true no anima (para cargar casos de prueba). */
+  S.insert=(k,v,quiet)=>{
+    const info={}, steps=[];
+    S.root=bstIns(S.root,k,v,info); fixAll(S.root);
+    if(info.dup){S.steps=[{tree:clone(S.root),msg:`La clave ${k} ya existe: solo se actualiza su valor.`,hl:[],nw:null}];}
+    else{
+      steps.push({tree:clone(S.root),nw:k,hl:[],msg:hasBad(S.root)?`Se insertó ${k} como en un BST. Hay nodos con |fb| = 2: hay que rebalancear.`:`Se insertó ${k} como en un BST. Todos los factores siguen en −1, 0 o 1: no hace falta rotar.`});
+      const r=balancear(S.root,steps); S.root=r.root;
+      if(r.rot>0) steps.push({tree:clone(S.root),hl:[],nw:null,msg:`Árbol balanceado con ${r.rot} rotación(es) simple(s).`});
+      S.steps=steps;
+    }
+    if(!quiet){S.log(`insertar(${k}) → ${S.steps.length>2?'rotaciones: '+(S.steps.length-2):'sin rotar'}; altura ${H(S.root)}`);S.play();}
+    return info;
+  };
+  /* Elimina una clave: BST + balanceo en cada nivel del camino. */
+  S.remove=k=>{
+    const info={}, steps=[];
+    S.root=bstDel(S.root,k,info); fixAll(S.root);
+    if(info.nf){S.steps=[{tree:clone(S.root),hl:[],msg:`La clave ${k} no está en el árbol.`}];S.log(`eliminar(${k}) → no existe`);S.show(0);return info;}
+    steps.push({tree:clone(S.root),hl:info.hl||[],msg:`Se eliminó ${k} (caso: ${info.caso}${info.suc!==undefined?'; lo reemplaza su sucesor '+info.suc:''}). `+(hasBad(S.root)?'Hay nodos con |fb| = 2: hay que rebalancear.':'El árbol sigue balanceado.')});
+    const r=balancear(S.root,steps); S.root=r.root;
+    if(r.rot>0) steps.push({tree:clone(S.root),hl:[],msg:`Árbol balanceado con ${r.rot} rotación(es) simple(s).`});
+    S.steps=steps; S.log(`eliminar(${k}) → ${info.caso}, rotaciones: ${r.rot}; altura ${H(S.root)}`); S.play();
+    return info;
+  };
+  S.clear=()=>{clearInterval(S.timer);S.root=null;S.steps=[{tree:null,hl:[],msg:'Árbol vacío.'}];S.show(0);};
+  /* Carga una lista de claves; anima solo la última si animLast. */
+  S.load=(keys,animLast)=>{S.root=null;keys.forEach((k,i)=>{S.insert(k,'',!(animLast&&i===keys.length-1));});
+    if(!animLast){S.steps=[{tree:clone(S.root),hl:[],msg:'Árbol cargado. Ahora prueba una operación.'}];S.show(0);}else S.log('cargado: '+keys.join(', '));};
+  el('prev').onclick=()=>{clearInterval(S.timer);S.show(S.idx-1);};
+  el('next').onclick=()=>{clearInterval(S.timer);S.show(S.idx+1);};
+  el('end').onclick=()=>{clearInterval(S.timer);S.show(S.steps.length-1);};
+  return S;
+}
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function randKeys(n,max){const s=new Set();while(s.size<n)s.add(rnd(1,max));return [...s];}
+
+/* ---------- ACTIVIDAD 1 ---------- */
+const A1=Sim('a1');
+[['RR · 10,20,30',[10,20,30]],['LL · 30,20,10',[30,20,10]],['LR · 30,10,20',[30,10,20]],['RL · 10,30,20',[10,30,20]],['1 a 15',[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]],['Aleatorio',null]].forEach(([t,k])=>{
+  const b=document.createElement('button');b.className='btn alt sm';b.textContent=t;
+  b.onclick=()=>A1.load(k||randKeys(10,99),true);$('#a1-presets').appendChild(b);});
+$('#a1-ins').onclick=()=>{const v=$('#a1-key').value;if(v==='')return;A1.insert(+v,'');};
+$('#a1-key').addEventListener('keydown',e=>{if(e.key==='Enter')$('#a1-ins').click();});
+$('#a1-reset').onclick=()=>{A1.clear();A1.log('vaciar');};
+A1.load([10,20,30],true);
+
+/* ---------- ACTIVIDAD 2A ---------- */
+const A2=Sim('a2a');
+const P2=[
+ ['P4 · hoja',[20,10,30,5,15],5,'Eliminar una hoja (5): no se desbalancea.'],
+ ['P5 · raíz con dos hijos',[20,10,30,5,15,25,35],20,'Eliminar la raíz 20: la reemplaza su sucesor 25.'],
+ ['P6 · rebalanceo LL',[20,10,30,5],30,'Eliminar 30 deja a 20 con fb = −2: rotación simple.'],
+ ['P6 · rebalanceo LR',[20,10,30,15],30,'Eliminar 30 deja a 20 con fb = −2 y su hijo con fb > 0: rotación doble.']];
+P2.forEach(([t,k,x,h])=>{const b=document.createElement('button');b.className='btn alt sm';b.textContent=t;
+  b.onclick=()=>{A2.load(k,false);$('#a2a-key').value=x;$('#a2a-phint').textContent=h;A2.log('prueba cargada: '+t);};$('#a2a-presets').appendChild(b);});
+$('#a2a-del').onclick=()=>{const v=$('#a2a-key').value;if(v==='')return;A2.remove(+v);};
+$('#a2a-ins').onclick=()=>{const v=$('#a2a-ikey').value;if(v==='')return;A2.insert(+v,'');};
+A2.load(P2[0][1],false);$('#a2a-phint').textContent=P2[0][3];
+
+/* ---------- ACTIVIDAD 2B: BST vs AVL (versión eficiente, sin animación) ----------
+   BST: inserción iterativa (ordenado produce una lista de n niveles, O(n²) en total).
+   AVL: inserción recursiva clásica con altura guardada en el nodo. */
+function bstAltura(keys){
+  let root=null,hmax=0;
+  for(const k of keys){
+    const nn={k,l:null,r:null}; if(!root){root=nn;hmax=Math.max(hmax,1);continue;}
+    let c=root,d=1;
+    for(;;){d++; if(k<c.k){if(!c.l){c.l=nn;break;}c=c.l;}else{if(!c.r){c.r=nn;break;}c=c.r;}}
+    if(d>hmax)hmax=d;
+  } return hmax;
+}
+function avlInsFast(n,k){
+  if(!n) return {k,l:null,r:null,h:1};
+  if(k<n.k) n.l=avlInsFast(n.l,k); else n.r=avlInsFast(n.r,k);
+  upd(n); const f=fb(n);
+  if(f<-1){ if(fb(n.l)>0) n.l=rotL(n.l); return rotR(n); }
+  if(f>1){ if(fb(n.r)<0) n.r=rotR(n.r); return rotL(n); }
+  return n;
+}
+function avlAltura(keys){let r=null;for(const k of keys)r=avlInsFast(r,k);return H(r);}
+const NS=[100,500,1000,5000,10000];
+function medir(){
+  const t0=performance.now(), filas=[];
+  for(const n of NS){
+    const ord=Array.from({length:n},(_,i)=>i+1);
+    const rr=ord.slice(); for(let i=n-1;i>0;i--){const j=rnd(0,i);[rr[i],rr[j]]=[rr[j],rr[i]];}
+    filas.push({n,bo:bstAltura(ord),ao:avlAltura(ord),te:hTeo(n),br:bstAltura(rr),ar:avlAltura(rr)});
+  }
+  $('#b-time').textContent=`medido en ${Math.round(performance.now()-t0)} ms`;
+  $('#b-table').innerHTML='<tr><th>n</th><th>BST ord.</th><th>AVL ord.</th><th>Teórico</th><th>BST aleat.</th><th>AVL aleat.</th></tr>'+
+    filas.map(f=>`<tr><td>${f.n}</td><td>${f.bo}</td><td>${f.ao}</td><td>${f.te}</td><td>${f.br}</td><td>${f.ar}</td></tr>`).join('');
+  chart(filas);
+}
+/* Gráfico de barras horizontales con eje logarítmico (1 a 10 000). */
+function chart(filas){
+  const W=760,L=64,R=40,bh=9,gap=3,grp=4*(bh+gap)+12,T=26,Hh=T+filas.length*grp+8;
+  const sx=v=>L+(Math.log10(v)/4)*(W-L-R);
+  const series=[['bo','BST ord.','--red'],['ao','AVL ord.','--teal'],['br','BST aleat.','--amber'],['ar','AVL aleat.','--purple']];
+  let s=`<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Alturas por número de nodos, escala logarítmica">`;
+  [1,10,100,1000,10000].forEach(t=>{const x=sx(t);s+=`<line x1="${x}" y1="${T-6}" x2="${x}" y2="${Hh-4}" stroke="var(--line)"/><text x="${x}" y="${T-10}" text-anchor="middle" font-size="10" fill="var(--muted)">${t}</text>`;});
+  filas.forEach((f,i)=>{const y0=T+i*grp;
+    s+=`<text x="${L-8}" y="${y0+2*(bh+gap)}" text-anchor="end" font-size="11" font-weight="600" fill="var(--ink)">n=${f.n}</text>`;
+    series.forEach(([k,nm,c],j)=>{const y=y0+j*(bh+gap),x=sx(f[k]);
+      s+=`<rect x="${L}" y="${y}" width="${Math.max(2,x-L)}" height="${bh}" rx="2" fill="var(${c})"/><text x="${x+4}" y="${y+bh-1}" font-size="9" fill="var(--muted)">${f[k]}</text>`;});
+    const xt=sx(f.te); s+=`<line x1="${xt}" y1="${y0-2}" x2="${xt}" y2="${y0+4*(bh+gap)-2}" stroke="var(--ink)" stroke-dasharray="3 2"/>`;
+  });
+  s+='</svg>';
+  const leg=[['--red','BST ordenado'],['--teal','AVL ordenado'],['--amber','BST aleatorio'],['--purple','AVL aleatorio']].map(([c,t])=>`<span><i style="background:var(${c});border-color:var(${c})"></i>${t}</span>`).join('')+'<span>línea punteada = límite teórico</span>';
+  $('#b-chart').innerHTML=s+`<div class="legend">${leg}</div>`;
+}
+$('#b-run').onclick=medir;
+/* Comparación visual con pocos nodos: claves 1..n ordenadas en BST simple y en AVL. */
+function demoPocos(){
+  const n=Math.max(3,Math.min(31,+$('#b-n').value||15));
+  let b=null,a=null;
+  for(let k=1;k<=n;k++){
+    const nn=mk(k,''); if(!b)b=nn;else{let c=b;for(;;){if(k<c.k){if(!c.l){c.l=nn;break;}c=c.l;}else{if(!c.r){c.r=nn;break;}c=c.r;}}}
+    a=avlInsFast(a,k);
+  }
+  fixAll(b);
+  $('#b-h1').textContent=`BST simple · altura ${H(b)}`;
+  $('#b-h2').textContent=`AVL · altura ${H(a)}`;
+  $('#b-bst').innerHTML=draw(b,{fb:false,dx:n>20?30:42});
+  $('#b-avl').innerHTML=draw(a,{fb:true,dx:n>20?30:42});
+}
+$('#b-n').oninput=demoPocos;
+
+/* ---------- ACTIVIDAD 3: SIGA-UNAP-AVL ----------
+   Clave = código de matrícula (string de 10 dígitos; se compara como número). Se mide el tiempo con performance.now(). */
+const A3=Sim('a3',{label:n=>String(n.k).slice(-3)});
+const MUESTRA=[['2026100001','Ana Quispe','Sistemas',15.5],['2026100002','Luis Mamani','Sistemas',14.0],['2026100003','Rosa Condori','IA&CD',17.2],['2026100004','Ivan Huanca','Sistemas',13.8],['2026100005','Maria Apaza','IA&CD',16.9],['2026100006','Carlos Tito','Sistemas',12.1],['2026100007','Lucia Ramos','IA&CD',18.0],['2026100008','Pedro Vargas','Sistemas',15.0],['2026100009','Sofia Luna','IA&CD',16.4],['2026100010','Juan Puma','Sistemas',14.7]];
+const us=ms=>(ms*1000).toFixed(2)+' µs';
+function buscarNodo(n,k){while(n){if(k===n.k)return n;n=k<n.k?n.l:n.r;}return null;}  // búsqueda BST O(log n)
+function matricular(c,nom,esc,pro,quiet){
+  const k=+c; if(!/^\d{6,10}$/.test(c)){A3.log('Código inválido (usa 6 a 10 dígitos).');return;}
+  if(buscarNodo(A3.root,k)){A3.log(`Error: el código ${c} ya está matriculado.`);return;}
+  const t0=performance.now(); A3.insert(k,{c,nom,esc,pro},quiet); const dt=performance.now()-t0;
+  if(!quiet) A3.log(`Matriculado ${nom} en ${us(dt)}`);
+}
+function cargarMuestra(){A3.root=null;MUESTRA.forEach((m,i)=>matricular(m[0],m[1],m[2],m[3],true));
+  A3.steps=[{tree:clone(A3.root),hl:[],msg:'10 estudiantes de muestra cargados.'}];A3.show(0);$('#a3-log').innerHTML='';A3.log('Cargando 10 estudiantes... listo');}
+$('#a3-mat').onclick=()=>matricular($('#a3-cod').value.trim(),$('#a3-nom').value.trim()||'Sin nombre',$('#a3-esc').value,+$('#a3-pro').value);
+$('#a3-find').onclick=()=>{
+  const k=+$('#a3-bus').value, t0=performance.now(), n=buscarNodo(A3.root,k), dt=performance.now()-t0;
+  if(n){A3.log(`Encontrado: ${n.v.nom} · ${n.v.esc} · prom. ${n.v.pro} (${us(dt)})`);
+    A3.steps=[{tree:clone(A3.root),hl:[k],msg:`Código ${k} encontrado: ${n.v.nom}.`}];A3.show(0);}
+  else A3.log(`No se encontró el código ${$('#a3-bus').value} (${us(dt)})`);};
+$('#a3-list').onclick=()=>{const out=[];inorden(A3.root,n=>out.push(`${n.v.c} | ${n.v.nom.padEnd(14)} | ${n.v.esc.padEnd(8)} | ${n.v.pro}`));
+  [...out].reverse().forEach(l=>A3.log(l));A3.log('— Listado inorden (ordenado por código) —');};
+$('#a3-stat').onclick=()=>{const n=count(A3.root),h=H(A3.root),t=n?hTeo(n):0;
+  A3.log(`Total ${n} · Altura AVL ${h} · Altura teórica máx. ${t} · Eficiencia: ${h<=t?'ÓPTIMO':'REVISAR'}`);};
+$('#a3-reset').onclick=cargarMuestra;
+cargarMuestra();
+
+/* ---------- PESTAÑAS Y CÓDIGO ---------- */
+const tabs=[...document.querySelectorAll('#tabs button')];
+function ir(id){tabs.forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===id)));
+  document.querySelectorAll('section.tab').forEach(s=>s.hidden=s.id!==id);
+  if(id==='a2b'&&!$('#b-table').innerHTML){medir();demoPocos();}
+  try{history.replaceState(null,'','#'+id);}catch(e){}}
+tabs.forEach(b=>b.onclick=()=>ir(b.dataset.t));
+const h0=(location.hash||'').slice(1); if(tabs.some(b=>b.dataset.t===h0)) ir(h0);
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.t===h))ir(h);});
+$('#code-pre').textContent=$('#src-avlh').textContent;
+$('#copy').onclick=()=>{const t=$('#src-avlh').textContent;const ok=()=>{$('#copy-s').hidden=false;setTimeout(()=>$('#copy-s').hidden=true,1800);};
+  navigator.clipboard.writeText(t).then(ok).catch(()=>{const r=document.createRange();r.selectNodeContents($('#code-pre'));const s=getSelection();s.removeAllRanges();s.addRange(r);});};
+</script>
